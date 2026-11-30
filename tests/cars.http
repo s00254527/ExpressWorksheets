@@ -7,15 +7,15 @@
 ### 
 
 
-POST {{endpoint}} HTTP/1.1 
+### Create a car
+POST {{endpoint}} HTTP/3.0
+content-type: application/json
 
-content-type: application/json 
+{"make": "Toyota",
+  "model": "Corolla"
+}
 
- 
-
- 
-
-### 
+###
 GET  {{endpoint}} HTTP/3.0 
 
 content-type: application/json 
@@ -24,7 +24,7 @@ content-type: application/json
 
 ### 
 
-GET  {{endpoint}}/sillycarID HTTP/3.0 
+GET  {{endpoint}}/ HTTP/3.0 
 
 content-type: application/json 
 
@@ -35,7 +35,7 @@ content-type: application/json
 
  
 
-DELETE  {{endpoint}}/sillycarID HTTP/3.0 
+DELETE  {{endpoint}}/6abe6115d81dea2645018206 HTTP/3.0 
 
 content-type: application/json 
 

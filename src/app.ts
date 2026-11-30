@@ -1,23 +1,23 @@
-import express, {Application, Request, Response} from "express" ; 
-// Load the route module at runtime so TypeScript does not include a file outside src in the compilation.
-const carRoutes = require('../routes/cars').default;
+import express, {Application} from "express" ; 
+import {env} from "./config/env";
+import { connectDB } from "./database/db";
+import carRoutes from "../src/routes/cars";
 
-const PORT = process.env.PORT || 3000; 
+
+const PORT = env.port;
 
 const app: Application = express(); 
 app.use(express.json());
 app.use('/api/v1/cars', carRoutes);
 
- app.get("/ping", async (_req : Request, res: Response) => { 
 
-    res.json({ 
-    message: "We're so passing this module", 
-    }); 
+//so this is the startring the server. which is intresting connecting to bd. 
+const startServer = async () => {
+  await connectDB();
+  app.listen(PORT, () => {
+    console.log(`Server is running on port abcafihiuahwn ${PORT}`);
+  });
+};
 
-}); 
+startServer();
 
- 
-
-app.listen(PORT, () => { 
-    console.log("Server is running on port", PORT); 
-    }); 
