@@ -3,12 +3,13 @@ import { Router } from '@angular/router';
 import { AuthCustomService } from '../auth/auth-custom.service';
 import { HttpInterceptorFn } from '@angular/common/http';
 import { catchError, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment.development';
 
 export const AuthInterceptor: HttpInterceptorFn =(req,next) =>{
     const router  = inject(Router);
     const authService = inject(AuthCustomService);
 
-    const apiUri = `http://Localhost:3000/api/v1`;
+    const apiUri = `http://localhost:3000/api/v1`;
     const jwt = authService.token;
 
     const authRequest = req.url.startsWith(apiUri) && jwt
