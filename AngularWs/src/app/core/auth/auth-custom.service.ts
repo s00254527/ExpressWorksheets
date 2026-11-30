@@ -6,7 +6,7 @@ import { Router } from '@angular/router';
 
 interface AuthResponse{
   token:string;
-  user:string;
+  user:User;
 }
 
 @Injectable({
@@ -23,7 +23,7 @@ export class AuthCustomService {
 
   //public read only for state components to use 
   private readonly _token = signal<string | null>(null);
-  private readonly _currentUser = signal<string |null>(null);
+  private readonly _currentUser = signal<User |null>(null);
 
   //public read only state for componets to use 
   readonly currentUser = this._currentUser.asReadonly();
@@ -43,19 +43,19 @@ export class AuthCustomService {
     return this.http.post<User>(`${this.apiUrl}/register`,user);
   }
 
-  login(userCridentials:LoginUserDto):Observable<User>{
+ login(userCredentials: LoginUserDto): Observable<User> {
     return this.http
-    .post<AuthResponse>(`${this.apiUrl}/login`,userCridentials)
-    .pipe(
-      tap(res =>{
-        //the response is the timer and starts the expiery timer
-        this._token.set(res.token);
-        this._currentUser.set(res.user);
-        this.startExpiryTimer(res.token);
-      }),
-      map(res=>res.user)
-    );
+      .post<AuthResponse>(`${this.apiUrl}/login`, userCredentials )
+      .pipe(
+        tap(res => {
+          this._token.set(res.token);
+          this._currentUser.set(res.user);
+          this.startExpiryTimer(res.token);
+        }),
+        map(res => res.user)
+      );
   }
+
   //this is the logout method for users as it takes them to the login
   //page a resets the timer. 
   logout():void{
