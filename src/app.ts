@@ -11,13 +11,15 @@ import authRoutes from './routes/auth';
 export const app: Application = express(); 
 
 app.use(express.json());
-app.use(cors());
+app.use(cors({origin:'http://localhost:4200',credentials:true}
+));
 
 //these are the auth routes 
 app.use('/api/v1/auth',authRoutes);
 //these are the auth routes. 
 app.use('/api/v1/cars',validate(carSchemaZSchema), carRoutes);
-
+//cookie parser 
+app.use(cookieParser());
 //importing swagger 
 app.use('/api-docs',
   swaggerUi.serve,
@@ -26,5 +28,7 @@ app.use('/api-docs',
 
 app.use((_req, _res, next) => setTimeout(next, 2000)); // Simulate a delay of 1 second
 
-
+function cookieParser(): any {
+  throw new Error("Function not implemented.");
+}
 

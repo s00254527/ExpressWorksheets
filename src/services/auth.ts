@@ -1,11 +1,21 @@
 import argon2 from 'argon2';
 import { UserModel } from '../models/users';
-import {mongo} from 'mongoose';
 import { UserAlreadyExistsError ,UnauthorizedError} from '../utils/apperrors';
 import jwt from 'jsonwebtoken';
+
+
+//were going to be importing crypto from nodejs. 
+import crypto from 'crypto';
+import {Types,mongo} from 'mongoose';
+import { refreshTokenModel } from '../models/refreshToken';
 import {env} from '../config/env';
 
 
+//this is for the later worksheets
+export interface AuthToekns{
+    accessToken:string;//short lived jwt
+    refreshToken:string;//long lived random string - allwing sessions not to expire
+}
 
 //what we put inside the toke. 
 //remember can read the payload 
@@ -14,6 +24,7 @@ import {env} from '../config/env';
 export interface TokenPayload{
     sub:string; //the user's _id
     email:string;
+    name:string;//username 
 }
 
 export interface PublicUser{
@@ -63,7 +74,7 @@ createToken(payload:TokenPayload):string{
         return jwt.verify(token,env.jwtSecret,{algorithms:['HS256']}) as TokenPayload;
     }
 
-    async login(email:string,password:string): Promise<string>{
+    async login(email:string,password:string): Promise<AuthToekns>{
         const user = await UserModel.findOne({email}).select('+passwordHash')
 
         if(!user){
@@ -78,11 +89,37 @@ createToken(payload:TokenPayload):string{
             user.passwordHash = await argon2.hash(password,hasOptions);
             await user.save();
         }
-        return this.createToken({sub:user._id.toString(),email:user.email});
+        return  this.issueTokens(user);
     }
     async getUserById(id:string):Promise<PublicUser>{
         const user = await UserModel.findById(id).lean();
         if(!user) throw new UnauthorizedError('User Not Found');
         return {_id:user._id.toString(),name:user.name,email:user.email};
     }
+
+    //this is the new part of the worksheets
+    //SAH 256 (not argon2) is fine here tokens is long and random 
+    //nothing but brute force an a fast hash lets us look it up directly 
+    private hashRefreshToken(token:string):string{
+        return crypto.createHash('sha256').update(token).digest('hex');
+    }
+
+    //creating a new access token 
+    private async issueTokens(user:{_id:Types.ObjectId,email:string,name:string}):Promise<AuthToekns>{
+        const refreshToken = crypto.randomBytes(32).toString('base64');
+
+        await refreshTokenModel.create({
+            tokenHash:this.hashRefreshToken(refreshToken),
+            userId:user._id,
+            expiresAt:new Date(Date.now()+7*24*60*60*1000),//7 days
+        });
+        const accessToken = this.createToken({
+            sub:user._id.toString(),
+            email:user.email,
+            name:user.name,
+        });
+        return {accessToken,refreshToken};
+
 }
+
+} 
