@@ -47,25 +47,26 @@ const hasOptions ={
 
 
 export class AuthService{
+    //this is the register secction
     async register(name:string,email:string,password:string):
     Promise<PublicUser>{
         const passwordHash = await argon2.hash(password, hasOptions);
-try{
+    try{
      const user = await UserModel.create({name,email,passwordHash});
         //building the response by hand so the hash never leaves the server
         return {_id :user._id.toString(), name:user.name,email:user.email};
-}catch(error){
-    if(error instanceof mongo.MongoServerError && error.code === 11000){
-        throw new UserAlreadyExistsError();
+    }catch(error){
+        if(error instanceof mongo.MongoServerError && error.code === 11000){
+         throw new UserAlreadyExistsError();
     } 
     throw error;
     }   
 }
-createToken(payload:TokenPayload):string{
-    return jwt.sign(payload, env.jwtSecret, {
-        algorithm: 'HS256',
-        expiresIn: env.jwtExpiresIN as jwt.SignOptions['expiresIn'],
-    });
+    createToken(payload:TokenPayload):string{
+        return jwt.sign(payload, env.jwtSecret, {
+            algorithm: 'HS256',
+            expiresIn: env.jwtExpiresIN as jwt.SignOptions['expiresIn'],
+        });
     }
 
 
@@ -120,6 +121,25 @@ createToken(payload:TokenPayload):string{
         });
         return {accessToken,refreshToken};
 
-}
+    }
+    //this is the refresh token part of the worksheets 
+    async refresh(refreshToken:string):Promise<AuthToekns>{
+        const stored = await refreshTokenModel.findOneAndDelete({
+            tokenHash:this.hashRefreshToken(refreshToken),
+        })
+        if(!stored||stored.expiresAt < new Date()){
+            throw new UnauthorizedError('Invalid refresh token');
+        }
 
+        const user = await UserModel.findById(stored.userId);
+        if(!user) throw new UnauthorizedError('User not found');
+        return this.issueTokens(user);
+    }
+    //deleting the stored refresh token means it can never be used again,
+    //even if someome copied the cookies
+    async logout(refreshToken:string):Promise<void>{
+        await refreshTokenModel.deleteOne({
+            tokenHash:this.hashRefreshToken(refreshToken),
+        });
+    }
 } 
