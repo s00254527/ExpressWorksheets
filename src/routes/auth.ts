@@ -18,4 +18,5 @@ router.post('/logout',authenticateJWT,authController.logout);
 //adding the refresh route 
 router.post('/refresh',authController.refresh);
 
+
 export default router;
